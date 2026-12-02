@@ -1063,7 +1063,7 @@ function load(text){let o;try{o=JSON.parse(text)}catch(e){return setSaved(false,
  plan.rfPlanning=pl.rfPlanning&&typeof pl.rfPlanning==="object"?pl.rfPlanning:plan.rfPlanning;plan.projectScope=pl.projectScope&&typeof pl.projectScope==="object"?pl.projectScope:plan.projectScope;
  plan.floors=Array.isArray(pl.floors)&&pl.floors.length?pl.floors:plan.floors;
  if(pl.assumptions&&typeof pl.assumptions==="object")for(const k of Object.keys(plan.assumptions))if(pl.assumptions[k]&&typeof pl.assumptions[k]==="object")Object.assign(plan.assumptions[k],pl.assumptions[k]);
- const st=pl.site||{};const ti=PT.find(x=>x[0]===st.projectType)||PT[0];
+ plan.workflow=pl.workflow&&typeof pl.workflow==="object"?{activeStage:0,mapStage:"all",stages:Array.from({length:5},()=>({done:false,note:"",status:"pending"})),...pl.workflow}:{activeStage:0,mapStage:"all",stages:Array.from({length:5},()=>({done:false,note:"",status:"pending"}))};const st=pl.site||{};const ti=PT.find(x=>x[0]===st.projectType)||PT[0];
  plan.site={projectType:ti[0],lengthM:ok(st.lengthM)&&st.lengthM>=0?st.lengthM:ti[4],widthM:ok(st.widthM)&&st.widthM>=0?st.widthM:ti[5],heightM:ok(st.heightM)&&st.heightM>=0?st.heightM:ti[6],northAngleDeg:ok(st.northAngleDeg)?((st.northAngleDeg%360)+360)%360:0};
  try{qi=[]}catch(e){}
  renderMeta();draw();calc();
@@ -1236,8 +1236,8 @@ function renderProps(){const el_=$("props"),o=findSel();el_.style.display=view==
  el_.innerHTML=h;
  el_.querySelectorAll("[data-f]").forEach(inp=>inp.onchange=()=>applyField(inp));
  el_.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{const a=b.dataset.act;if(a==="del")delSel();else{const r=findSel();addOpening(r,$("add-side").value,a==="add-door"?"door":"window")}})}
-function applyField(inp){const o=findSel();if(!o)return;const k=inp.dataset.f,isNum=inp.type==="number";let v=isNum?Number(inp.value):inp.value;if(isNum&&!Number.isFinite(v))return renderProps();
- const min=inp.min!==""&&isNum?Number(inp.min):null;if(min!==null&&v<min)v=min;pushH();const t=selItem.t;
+function applyField(inp){const o=findSel();if(!o)return;const k=inp.dataset.f,isNum=inp.type==="number";let v=isNum?(inp.value.trim()===""?"":Number(inp.value)):inp.value;if(isNum&&v!==""&&!Number.isFinite(v))return renderProps();
+ const min=inp.min!==""&&isNum?Number(inp.min):null;if(min!==null&&v!==""&&v<min)v=min;pushH();const t=selItem.t;
  if(t==="opening"){const r=plan.rooms.find(q=>q.id===selItem.room);const n={...o,[k]:v};if(k==="kind"&&v!==o.kind){const d=DOORP[v];Object.assign(n,{widthM:d.widthM,heightM:d.heightM,sillHeightM:d.sillHeightM,operation:d.operation})}const len=sideSeg(r,n.side).len;if(n.widthM>=len||n.offsetM<0||n.offsetM+n.widthM>len+1e-6||overlaps(r,n.side,n.offsetM,n.widthM,o.id)){undoS.pop();say("ئەم ئەندازەیە لەگەڵ دیوارەکە یان فتحەیەکی تر ناگونجێت","القياس لا يناسب الجدار أو يتداخل مع فتحة أخرى","That size does not fit the wall or overlaps another opening");return renderProps()}Object.assign(o,n)}
  else if(t==="room"&&["widthM","depthM"].includes(k)){o[k]=v;(o.openings||[]).forEach(op=>{const len=sideSeg(o,op.side).len;if(op.offsetM+op.widthM>len)op.offsetM=Math.max(0,r2(len-op.widthM));if(op.widthM>=len)op.widthM=r2(Math.max(.3,len-.1))})}
  else{o[k]=v;if(t==="device"&&k==="cameraType"){o.coverageRadiusM=({indoor:5,outdoor:8,ptz:15,lpr:20})[v]||5;o.mountingHeightM=({indoor:2.8,outdoor:3,ptz:4,lpr:3})[v]||o.mountingHeightM}if(t==="device"&&k==="kind"){const d=P.defaultDeviceDimensions(v);o.widthM=d.widthM;o.depthM=d.depthM;o.heightM=d.heightM;o.mount=defaultDeviceMount(v);o.mountingHeightM=MH[v]||(d.mountingHeightM??2.4);o.watts=WATT[v]??o.watts}if(t==="fixture"&&k==="kind"){const d=P.defaultFixtureDimensions(v);Object.assign(o,{widthM:d.widthM,depthM:d.depthM,heightM:d.heightM,mount:d.mount,mountingHeightM:d.mountingHeightM})}if((t==="device"||t==="fixture")&&(k==="xM"||k==="yM")){const rm=roomAt({x:o.xM,y:o.yM});if(rm)o.roomId=rm.id}}
@@ -1867,4 +1867,14 @@ function open(){run();overlay.hidden=false;$("py-plan-review-close").focus()}fun
 </style>
 <script id="py-studio-panel-toggle">
 (()=>{const studio=document.getElementById("py-design-studio"),head=document.getElementById("py-design-studio-head"),close=document.getElementById("py-design-close");if(!studio||!head||!close)return;const actions=document.createElement("div");actions.className="py-studio-panel-actions";actions.innerHTML='<button type="button" class="py-studio-panel-toggle" data-target="catalog" aria-pressed="false">☷ کاتەلۆگ</button><button type="button" class="py-studio-panel-toggle" data-target="inspector" aria-pressed="false">⚙ تایبەتمەندی</button>';head.insertBefore(actions,close);actions.querySelectorAll("[data-target]").forEach(button=>button.addEventListener("click",()=>{const key=button.dataset.target,cls=key==="catalog"?"py-hide-catalog":"py-hide-inspector",hidden=studio.classList.toggle(cls);button.setAttribute("aria-pressed",String(hidden));button.title=hidden?"پانێڵەکە پیشان بدە":"پانێڵەکە بشارەوە";requestAnimationFrame(()=>window.dispatchEvent(new Event("resize")))}))})();
-</script></body></html>
+</script><style id="py-2d-room-edit-sticky">
+.plan-panel>#layers,.plan-panel>#etools{position:sticky;z-index:30;background:#0d1c2c;border-inline:1px solid #223a52;box-shadow:0 5px 14px #02081280}
+.plan-panel>#layers{top:0;padding-block:7px!important}
+.plan-panel>#etools{top:39px;padding-block:7px!important}
+.plan-panel>#emsg{position:sticky;top:82px;z-index:29;background:#0b1928}
+.plan-panel>#props.props-panel{position:sticky;bottom:0;z-index:28;max-height:min(34vh,310px);overflow:auto;background:rgba(12,26,41,.98);border:1px solid #36516b;border-radius:10px 10px 0 0;box-shadow:0 -10px 28px #020812a6;scrollbar-gutter:stable}
+.plan-panel>#props.props-panel:empty{display:none!important}
+.plan-panel>#props.props-panel h4{position:sticky;top:-10px;z-index:1;padding:5px 0;background:#0c1a29}
+.plan-panel>#props.props-panel input:focus,.plan-panel>#props.props-panel select:focus{outline:2px solid #49b8d5;outline-offset:1px}
+@media(max-width:760px){.plan-panel>#layers{top:0}.plan-panel>#etools{top:39px}.plan-panel>#emsg{top:82px}.plan-panel>#props.props-panel{max-height:42vh;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:9px}.plan-panel>#props.props-panel h4,.plan-panel>#props.props-panel .row2,.plan-panel>#props.props-panel .note{grid-column:1/-1}}
+</style></body></html>
