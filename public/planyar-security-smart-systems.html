@@ -1932,4 +1932,41 @@ const open=$('py-open-design-studio'),close=$('py-design-close');if(open){const 
 const observer=new MutationObserver(()=>{if(studio.classList.contains('open')){studio.classList.add('py-cad-mode');requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')))}else studio.classList.remove('py-cad-mode')});observer.observe(studio,{attributes:true,attributeFilter:['class']});
 })();
 </script>
-<style id="py-cad-grid-toggle">#py-cad-status button.active{border-color:#b54545;background:#672f34}</style></body></html>
+<style id="py-cad-grid-toggle">#py-cad-status button.active{border-color:#b54545;background:#672f34}</style><style id="py-cad-ribbon-v2-style">
+.py-cad-quick{display:flex!important;align-items:stretch!important;gap:4px!important;flex-wrap:nowrap!important;overflow-x:auto!important;padding:4px 2px 6px;scrollbar-width:thin;scrollbar-color:#aab7c1 #e8ebed}
+.py-cad-group{display:flex;align-items:stretch;gap:3px;flex:0 0 auto;padding:3px 6px;border-inline-start:1px solid #c0c8ce}
+.py-cad-group:first-child{border-inline-start:0}
+.py-cad-group-label{display:flex;align-items:flex-end;padding:0 3px 3px;color:#64727d;font:9px Arial,sans-serif;white-space:nowrap}
+.py-cad-group-tools{display:flex;align-items:center;gap:3px}
+.py-cad-group-tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:42px;min-height:48px;padding:3px 5px;border:1px solid transparent!important;border-radius:4px!important;background:transparent!important;color:#33434e!important;font-size:9px!important;line-height:1.1;white-space:nowrap}
+.py-cad-group-tools button:hover,.py-cad-group-tools button.active{border-color:#83afd0!important;background:#d5e8f7!important;color:#174c74!important}
+.py-cad-group-tools button .py-cad-icon{font-size:18px;line-height:1}.py-cad-quick.py-layers-hidden #layers{display:none!important}
+.py-cad-group-tools button small{font-size:8px;color:#536572}
+.py-cad-group-tools .py-cad-snap-badge{font:8px ui-monospace,Consolas,monospace;color:#285a80!important}
+@media(max-width:850px){.py-cad-quick{flex-wrap:wrap!important;white-space:normal}.py-cad-group{flex-wrap:wrap}}
+</style>
+<script id="py-cad-ribbon-v2">
+(()=>{
+const ribbon=document.querySelector('.py-cad-quick');if(!ribbon||ribbon.dataset.cadV2)return;ribbon.dataset.cadV2='1';let maskObserver=null;
+const groups=[
+ {label:'Selection',tools:[['↖','Select','select'],['☑','Select all','selectAll'],['✥','Properties','properties']]},
+ {label:'Draw',tools:[['╱','Line','line'],['⌁','Polyline','polyline'],['▭','Rectangle','room'],['🚪','Door','door'],['▥','Window','window']]},
+ {label:'Text & Measure',tools:[['T','Text','text'],['↔','Dimension','dimension'],['↑N','North','north']]},
+ {label:'Insert',tools:[['◉','Device','device'],['▦','Furniture','fixture'],['◧','Mask image','mask']]},
+ {label:'View & Layers',tools:[['▤','Layers','layers'],['⊞','2D','view2d'],['◫','3D','view3d'],['▱','PoE','viewpoe'],['◩','5D','view5d'],['⌖','Snap · Auto','snap']]}
+];
+ribbon.replaceChildren();for(const group of groups){const section=document.createElement('section');section.className='py-cad-group';const label=document.createElement('span');label.className='py-cad-group-label';label.textContent=group.label;const tools=document.createElement('div');tools.className='py-cad-group-tools';for(const [icon,title,action] of group.tools){const button=document.createElement('button');button.type='button';button.title=title;button.dataset.cadAction=action;button.innerHTML='<span class="py-cad-icon">'+icon+'</span><small>'+title+'</small>';if(action==='snap')button.classList.add('py-cad-snap-badge');tools.append(button)}section.append(label,tools);ribbon.append(section)}
+function showDrawingCatalog(){const tab=document.querySelector('.py-design-tab[data-catalog="drawing"]');if(tab&&!tab.classList.contains('active'))tab.click()}
+function drawTool(id){showDrawingCatalog();const b=document.querySelector('#py-design-items [data-draw-tool="'+id+'"]');if(b){b.click();return true}return false}
+function drawAction(id){showDrawingCatalog();const b=document.querySelector('#py-design-items [data-draw-action="'+id+'"]');if(b){b.click();return true}return false}
+function routeStyle(style){if(!drawTool('route'))return;const set=()=>{const el=document.getElementById('py-route-style');if(el){el.value=style;el.dispatchEvent(new Event('change',{bubbles:true}))}};setTimeout(set,0)}
+ribbon.addEventListener('click',e=>{const b=e.target.closest('[data-cad-action]');if(!b)return;const a=b.dataset.cadAction,msg=document.getElementById('py-cad-message');
+ if(a==='select')drawTool('select');else if(a==='selectAll')drawAction('selectAll');else if(a==='properties'){const inspector=document.querySelector('.py-studio-panel-toggle[data-target="inspector"]');if(inspector?.getAttribute('aria-pressed')==='true')inspector.click();msg.textContent='پانێڵی تایبەتمەندی کراوە'}
+ else if(a==='line')routeStyle('straight');else if(a==='polyline')routeStyle('polyline');else if(['room','door','window','text','dimension','north','device','fixture'].includes(a))drawTool(a);
+ else if(a==='layers'){const hidden=ribbon.classList.toggle('py-layers-hidden');msg.textContent=hidden?'Layers hidden':'Layers visible'}
+ else if(a==='view2d')document.querySelector('#views button:nth-child(1)')?.click();else if(a==='view3d')document.querySelector('#views button:nth-child(2)')?.click();else if(a==='viewpoe')document.querySelector('#views button:nth-child(3)')?.click();else if(a==='view5d')document.querySelector('#views button:nth-child(4)')?.click();
+ else if(a==='mask'){const svg=document.getElementById('plan'),images=svg?.querySelectorAll('image');if(!images?.length){msg.textContent='سەرەتا وێنەی بنەڕەتی باربکە';return}const hide=b.dataset.masked!=='true';if(maskObserver){maskObserver.disconnect();maskObserver=null}b.dataset.masked=String(hide);b.classList.toggle('active',hide);images.forEach(img=>img.style.visibility=hide?'hidden':'');msg.textContent=hide?'وێنەی بنەڕەتی شاردرایەوە':'وێنەی بنەڕەتی پیشان درایەوە';if(hide){maskObserver=new MutationObserver(()=>svg.querySelectorAll('image').forEach(img=>img.style.visibility='hidden'));maskObserver.observe(svg,{childList:true})}}
+ else if(a==='snap'){msg.textContent='Snap بە پێوانەی مۆدێل · '+(document.querySelector('#py-cad-snap')?.textContent||'Auto')}
+});
+})();
+</script></body></html>
